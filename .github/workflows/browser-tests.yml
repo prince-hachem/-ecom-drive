@@ -11,6 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node pwa-check.mjs
       - run: npm install --no-save --package-lock=false @playwright/test@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: |
