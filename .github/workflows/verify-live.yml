@@ -1,0 +1,35 @@
+name: Verify live website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Verify both public pages ten times
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://prince-hachem.github.io/-ecom-drive'
+          failures=0
+          for i in $(seq 1 10); do
+            for page in index.html admin.html; do
+              url="$base/$page?check=$i-$(date +%s)"
+              code=$(curl -L --connect-timeout 5 --max-time 10 -sS -o "/tmp/$page" -w '%{http_code}' "$url" || true)
+              echo "Check $i / $page : HTTP $code"
+              if [[ "$code" != 200 ]]; then failures=$((failures+1)); continue; fi
+              if [[ "$page" == index.html ]]; then
+                grep -q 'rideWhen' "/tmp/$page" || failures=$((failures+1))
+                if grep -q 'id="auth"' "/tmp/$page"; then failures=$((failures+1)); fi
+              else
+                grep -q 'workspace' "/tmp/$page" || failures=$((failures+1))
+                grep -q 'Connexion propriétaire' "/tmp/$page" || failures=$((failures+1))
+              fi
+            done
+          done
+          echo "20 checks, $failures failures"
+          test "$failures" -eq 0
